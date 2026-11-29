@@ -1,30 +1,8 @@
-
 package matching;
-
 import item.Item;
-
+import java.util.Locale;
 public class LocationMatcher {
-
-    public boolean matches(Item lostItem, Item foundItem) {
-
-        if (lostItem == null || foundItem == null) {
-            return false;
-        }
-
-        String lostLocation = lostItem.getLocation();
-        String foundLocation = foundItem.getLocation();
-
-        if (lostLocation == null || foundLocation == null) {
-            return false;
-        }
-
-        lostLocation = lostLocation.trim();
-        foundLocation = foundLocation.trim();
-
-        if (lostLocation.isEmpty() || foundLocation.isEmpty()) {
-            return false;
-        }
-
-        return lostLocation.equalsIgnoreCase(foundLocation);
-    }
+ public boolean matches(Item a,Item b){ if(a==null||b==null||a.getLocation()==null||b.getLocation()==null)return false;
+  String x=norm(a.getLocation()),y=norm(b.getLocation()); return !x.isEmpty()&&(x.equals(y)||x.contains(y)||y.contains(x)); }
+ private String norm(String s){return s.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+"," ");}
 }

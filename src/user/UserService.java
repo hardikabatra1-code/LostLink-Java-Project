@@ -19,7 +19,7 @@ public class UserService {
         if (!InputValidator.isValidName(name)
                 || !InputValidator.isValidEmail(email)
                 || !InputValidator.isValidPassword(password)
-                || !InputValidator.isValidRole(role)) {
+                || !InputValidator.isValidRole(role.trim())) {
 
             System.out.println("Invalid user details!");
             return false;

@@ -12,50 +12,56 @@ public class ItemDAO {
 
     // ADD LOST OR FOUND ITEM
     public boolean addItem(Item item, int userId, String itemType) {
+        return addItemReturningId(item, userId, itemType) > 0;
+    }
+
+    public int addItemReturningId(Item item, int userId, String itemType) {
 
         String query = "INSERT INTO items "
-                + "(item_name, description, category, location, item_date, "
+                + "(item_name, description, category, item_color, location, item_date, "
                 + "item_type, status, user_id, last_seen_date, reward, "
                 + "found_date, current_location, submitted_to_staff) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(query)) {
+             PreparedStatement ps = con.prepareStatement(query, java.sql.Statement.RETURN_GENERATED_KEYS)) {
 
             ps.setString(1, item.getItemName());
             ps.setString(2, item.getDescription());
             ps.setString(3, item.getCategory());
-            ps.setString(4, item.getLocation());
-            ps.setString(5, item.getItemDate());
-            ps.setString(6, itemType);
-            ps.setString(7, item.getStatus());
-            ps.setInt(8, userId);
+            ps.setString(4, item.getColor());
+            ps.setString(5, item.getLocation());
+            ps.setString(6, item.getItemDate());
+            ps.setString(7, itemType);
+            ps.setString(8, item.getStatus());
+            ps.setInt(9, userId);
 
             if (item instanceof LostItem) {
                 LostItem lostItem = (LostItem) item;
-                ps.setString(9, lostItem.getLastSeenDate());
-                ps.setString(10, lostItem.getReward());
+                ps.setString(10, lostItem.getLastSeenDate());
+                ps.setString(11, lostItem.getReward());
             } else {
-                ps.setNull(9, java.sql.Types.DATE);
-                ps.setNull(10, java.sql.Types.VARCHAR);
+                ps.setNull(10, java.sql.Types.DATE);
+                ps.setNull(11, java.sql.Types.VARCHAR);
             }
 
             if (item instanceof FoundItem) {
                 FoundItem foundItem = (FoundItem) item;
-                ps.setString(11, foundItem.getFoundDate());
-                ps.setString(12, foundItem.getCurrentLocation());
-                ps.setBoolean(13, foundItem.isSubmittedToStaff());
+                ps.setString(12, foundItem.getFoundDate());
+                ps.setString(13, foundItem.getCurrentLocation());
+                ps.setBoolean(14, foundItem.isSubmittedToStaff());
             } else {
-                ps.setNull(11, java.sql.Types.DATE);
-                ps.setNull(12, java.sql.Types.VARCHAR);
-                ps.setBoolean(13, false);
+                ps.setNull(12, java.sql.Types.DATE);
+                ps.setNull(13, java.sql.Types.VARCHAR);
+                ps.setBoolean(14, false);
             }
 
-            return ps.executeUpdate() > 0;
+            if (ps.executeUpdate() == 0) return -1;
+            try (ResultSet keys = ps.getGeneratedKeys()) { return keys.next() ? keys.getInt(1) : -1; }
 
         } catch (SQLException e) {
             System.out.println("Error adding item: " + e.getMessage());
-            return false;
+            return -1;
         }
     }
 
@@ -81,6 +87,7 @@ public class ItemDAO {
                     System.out.println("Name: " + rs.getString("item_name"));
                     System.out.println("Description: " + rs.getString("description"));
                     System.out.println("Category: " + rs.getString("category"));
+                    System.out.println("Color: " + rs.getString("item_color"));
                     System.out.println("Location: " + rs.getString("location"));
                     System.out.println("Date: " + rs.getString("item_date"));
                     System.out.println("Type: " + rs.getString("item_type"));
@@ -119,6 +126,7 @@ public class ItemDAO {
                 System.out.println("Name: " + rs.getString("item_name"));
                 System.out.println("Description: " + rs.getString("description"));
                 System.out.println("Category: " + rs.getString("category"));
+                System.out.println("Color: " + rs.getString("item_color"));
                 System.out.println("Location: " + rs.getString("location"));
                 System.out.println("Date: " + rs.getString("item_date"));
                 System.out.println("Type: " + rs.getString("item_type"));
@@ -165,6 +173,7 @@ public class ItemDAO {
                     System.out.println("Name: " + rs.getString("item_name"));
                     System.out.println("Description: " + rs.getString("description"));
                     System.out.println("Category: " + rs.getString("category"));
+                    System.out.println("Color: " + rs.getString("item_color"));
                     System.out.println("Location: " + rs.getString("location"));
                     System.out.println("Type: " + rs.getString("item_type"));
                     System.out.println("Status: " + rs.getString("status"));

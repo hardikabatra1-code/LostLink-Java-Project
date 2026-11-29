@@ -1,22 +1,8 @@
-
 package matching;
-
+import item.Item;
+import java.util.Locale;
 public class ColorMatcher {
-
-    public boolean matches(String lostColor, String foundColor) {
-
-        if (lostColor == null || foundColor == null) {
-            return false;
-        }
-
-        String color1 = lostColor.trim();
-        String color2 = foundColor.trim();
-
-        if (color1.isEmpty() || color2.isEmpty()) {
-            return false;
-        }
-
-        return color1.equalsIgnoreCase(color2);
-    }
+ public boolean matches(Item a,Item b){ if(a==null||b==null||a.getColor()==null||b.getColor()==null)return false;
+  String x=norm(a.getColor()),y=norm(b.getColor()); return !x.isEmpty()&&x.equals(y); }
+ private String norm(String s){return s.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+"," ");}
 }
-
