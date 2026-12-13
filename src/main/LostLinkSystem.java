@@ -103,7 +103,9 @@ public class LostLinkSystem {
                         System.out.println("1. Report Lost Item");
                         System.out.println("2. Report Found Item");
                         System.out.println("3. Search Items");
-                        System.out.println("4. Logout");
+                        System.out.println("4. Verify Item Ownership");
+                        System.out.println("5. Renew My Report");
+                        System.out.println("6. Logout");
 
                         System.out.print("Enter your choice: ");
                         studentChoice = Integer.parseInt(scanner.nextLine());
@@ -125,6 +127,14 @@ public class LostLinkSystem {
                                 break;
 
                             case 4:
+                                verifyItemOwnership();
+                                break;
+
+                            case 5:
+                                renewMyReport();
+                                break;
+
+                            case 6:
                                 System.out.println("Logging out...");
                                 break;
 
@@ -132,7 +142,7 @@ public class LostLinkSystem {
                                 System.out.println("Invalid choice! Try again.");
                         }
 
-                    } while (studentChoice != 4);
+                    } while (studentChoice != 6);
 
                     break;
 
@@ -189,7 +199,8 @@ public class LostLinkSystem {
                         System.out.println("1. Manage Users");
                         System.out.println("2. Manage All Reports");
                         System.out.println("3. View Statistics");
-                        System.out.println("4. Logout");
+                        System.out.println("4. View Archived Reports");
+                        System.out.println("5. Logout");
 
                         System.out.print("Enter your choice: ");
                         adminChoice = Integer.parseInt(scanner.nextLine());
@@ -209,6 +220,10 @@ public class LostLinkSystem {
                                 break;
 
                             case 4:
+                                itemService.viewArchivedItems();
+                                break;
+
+                            case 5:
                                 System.out.println("Logging out...");
                                 break;
 
@@ -216,7 +231,7 @@ public class LostLinkSystem {
                                 System.out.println("Invalid choice! Try again.");
                         }
 
-                    } while (adminChoice != 4);
+                    } while (adminChoice != 5);
 
                     break;
 
@@ -254,11 +269,20 @@ public class LostLinkSystem {
         System.out.print("Enter reward (or press Enter for no reward): ");
         String reward = scanner.nextLine();
 
+        System.out.print("Enter a private identifying detail (only you know): ");
+        String secret = scanner.nextLine();
+
+        if (secret.trim().isEmpty()) {
+            System.out.println("Private identifying detail cannot be empty!");
+            return;
+        }
+
         User user = userService.getCurrentUser();
 
         itemService.reportLostItem(
                 name, description, category, location,
-                itemDate, lastSeenDate, reward, user.getUserId()
+                itemDate, lastSeenDate, reward, secret,
+                user.getUserId()
         );
     }
 
@@ -292,8 +316,41 @@ public class LostLinkSystem {
 
         itemService.reportFoundItem(
                 name, description, category, location,
-                itemDate, foundDate, currentLocation, user.getUserId()
+                itemDate, foundDate, currentLocation,
+                user.getUserId()
         );
+    }
+
+    // VERIFY ITEM OWNERSHIP
+    private void verifyItemOwnership() {
+
+        System.out.println("\n===== VERIFY ITEM OWNERSHIP =====");
+
+        System.out.print("Enter Item ID: ");
+        int itemId = Integer.parseInt(scanner.nextLine());
+
+        System.out.print("Enter the private identifying detail: ");
+        String secret = scanner.nextLine();
+
+        if (secret.trim().isEmpty()) {
+            System.out.println("Private detail cannot be empty!");
+            return;
+        }
+
+        itemService.verifyItemOwner(itemId, secret);
+    }
+
+    // RENEW MY REPORT
+    private void renewMyReport() {
+
+        System.out.println("\n===== RENEW MY REPORT =====");
+
+        System.out.print("Enter Item ID of your expired report: ");
+        int itemId = Integer.parseInt(scanner.nextLine());
+
+        User user = userService.getCurrentUser();
+
+        itemService.renewItem(itemId, user.getUserId());
     }
 
     // MANAGE REPORTS
@@ -314,8 +371,10 @@ public class LostLinkSystem {
 
         if (statusChoice == 1) {
             status = "OPEN";
+
         } else if (statusChoice == 2) {
             status = "RESOLVED";
+
         } else {
             System.out.println("Invalid choice!");
             return;
