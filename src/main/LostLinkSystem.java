@@ -104,8 +104,7 @@ public class LostLinkSystem {
                         System.out.println("2. Report Found Item");
                         System.out.println("3. Search Items");
                         System.out.println("4. Verify Item Ownership");
-                        System.out.println("5. Renew My Report");
-                        System.out.println("6. Logout");
+                        System.out.println("5. Logout");
 
                         System.out.print("Enter your choice: ");
                         studentChoice = Integer.parseInt(scanner.nextLine());
@@ -131,10 +130,6 @@ public class LostLinkSystem {
                                 break;
 
                             case 5:
-                                renewMyReport();
-                                break;
-
-                            case 6:
                                 System.out.println("Logging out...");
                                 break;
 
@@ -142,7 +137,7 @@ public class LostLinkSystem {
                                 System.out.println("Invalid choice! Try again.");
                         }
 
-                    } while (studentChoice != 6);
+                    } while (studentChoice != 5);
 
                     break;
 
@@ -338,19 +333,6 @@ public class LostLinkSystem {
         }
 
         itemService.verifyItemOwner(itemId, secret);
-    }
-
-    // RENEW MY REPORT
-    private void renewMyReport() {
-
-        System.out.println("\n===== RENEW MY REPORT =====");
-
-        System.out.print("Enter Item ID of your expired report: ");
-        int itemId = Integer.parseInt(scanner.nextLine());
-
-        User user = userService.getCurrentUser();
-
-        itemService.renewItem(itemId, user.getUserId());
     }
 
     // MANAGE REPORTS

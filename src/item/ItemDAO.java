@@ -287,32 +287,6 @@ public class ItemDAO {
         }
     }
 
-    // RENEW EXPIRED REPORT
-    public boolean renewItem(int itemId, int userId) {
-
-        String query = "UPDATE items "
-                + "SET expiry_date = DATE_ADD(CURDATE(), INTERVAL 30 DAY), "
-                + "archived = 0 "
-                + "WHERE item_id = ? "
-                + "AND user_id = ? "
-                + "AND archived = 1 "
-                + "AND status = 'OPEN' "
-                + "AND expiry_date < CURDATE()";
-
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(query)) {
-
-            ps.setInt(1, itemId);
-            ps.setInt(2, userId);
-
-            return ps.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            System.out.println("Error renewing report: " + e.getMessage());
-            return false;
-        }
-    }
-
     // UPDATE ITEM STATUS
     public boolean updateItemStatus(int itemId, String status) {
 

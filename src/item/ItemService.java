@@ -109,22 +109,6 @@ public class ItemService {
         return result;
     }
 
-    // RENEW EXPIRED REPORT
-    public boolean renewItem(int itemId, int userId) {
-
-        boolean result = itemDAO.renewItem(itemId, userId);
-
-        if (result) {
-            System.out.println("Report renewed successfully!");
-            System.out.println("Your report is now active for another 30 days.");
-        } else {
-            System.out.println("Report renewal failed!");
-            System.out.println("Check the Item ID and make sure it is your expired OPEN report.");
-        }
-
-        return result;
-    }
-
     // UPDATE ITEM STATUS
     public boolean updateItemStatus(int itemId, String status) {
 
