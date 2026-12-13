@@ -2,6 +2,7 @@
 package main;
 
 import java.util.Scanner;
+import java.util.List;
 
 import user.User;
 import user.UserService;
@@ -9,7 +10,6 @@ import item.ItemService;
 import matching.MatchResult;
 import matching.MatchingEngine;
 import recovery.RecoveryService;
-import java.util.List;
 
 public class LostLinkSystem {
 
@@ -110,7 +110,8 @@ public class LostLinkSystem {
                         System.out.println("2. Report Found Item");
                         System.out.println("3. Search Items");
                         System.out.println("4. Find Matches / Request Recovery");
-                        System.out.println("5. Logout");
+                        System.out.println("5. Verify Item Ownership");
+                        System.out.println("6. Logout");
 
                         System.out.print("Enter your choice: ");
                         studentChoice = Integer.parseInt(scanner.nextLine());
@@ -136,6 +137,10 @@ public class LostLinkSystem {
                                 break;
 
                             case 5:
+                                verifyItemOwnership();
+                                break;
+
+                            case 6:
                                 System.out.println("Logging out...");
                                 break;
 
@@ -143,7 +148,7 @@ public class LostLinkSystem {
                                 System.out.println("Invalid choice! Try again.");
                         }
 
-                    } while (studentChoice != 5);
+                    } while (studentChoice != 6);
 
                     break;
 
@@ -200,7 +205,8 @@ public class LostLinkSystem {
                         System.out.println("1. Manage Users");
                         System.out.println("2. Manage All Reports");
                         System.out.println("3. View Statistics");
-                        System.out.println("4. Logout");
+                        System.out.println("4. View Archived Reports");
+                        System.out.println("5. Logout");
 
                         System.out.print("Enter your choice: ");
                         adminChoice = Integer.parseInt(scanner.nextLine());
@@ -220,6 +226,10 @@ public class LostLinkSystem {
                                 break;
 
                             case 4:
+                                itemService.viewArchivedItems();
+                                break;
+
+                            case 5:
                                 System.out.println("Logging out...");
                                 break;
 
@@ -227,7 +237,7 @@ public class LostLinkSystem {
                                 System.out.println("Invalid choice! Try again.");
                         }
 
-                    } while (adminChoice != 4);
+                    } while (adminChoice != 5);
 
                     break;
 
@@ -270,9 +280,15 @@ public class LostLinkSystem {
 
         System.out.print("Set a private verification detail (minimum 4 characters; do not reuse a password): ");
         char[] verificationDetail = scanner.nextLine().toCharArray();
+
         User user = userService.getCurrentUser();
-        itemService.reportLostItemWithVerification(name, description, category, color, location,
-                itemDate, lastSeenDate, reward, user.getUserId(), verificationDetail);
+
+        itemService.reportLostItemWithVerification(
+                name, description, category, color, location,
+                itemDate, lastSeenDate, reward,
+                user.getUserId(), verificationDetail
+        );
+
         java.util.Arrays.fill(verificationDetail, '\0');
     }
 
@@ -309,36 +325,93 @@ public class LostLinkSystem {
 
         itemService.reportFoundItem(
                 name, description, category, color, location,
-                itemDate, foundDate, currentLocation, user.getUserId()
+                itemDate, foundDate, currentLocation,
+                user.getUserId()
         );
     }
 
     // MATCH LOST ITEM AND START OWNER-VERIFIED RECOVERY
     private void findMatchesAndRequestRecovery() {
+
         try {
             User current = userService.getCurrentUser();
+
             System.out.print("Enter your lost item ID: ");
             int lostId = Integer.parseInt(scanner.nextLine());
-            List<MatchResult> matches = matchingEngine.findMatches(lostId);
-            if (matches.isEmpty()) { System.out.println("No matches met the 50% threshold."); return; }
-            System.out.println("\n===== POSSIBLE MATCHES (highest score first) =====");
-            for (MatchResult match : matches) {
-                System.out.println("Found item ID: " + match.getFoundItemId() + " | Similarity: " + match.getMatchScore() + "%");
+
+            List<MatchResult> matches =
+                    matchingEngine.findMatches(lostId);
+
+            if (matches.isEmpty()) {
+                System.out.println("No matches met the 50% threshold.");
+                return;
             }
+
+            System.out.println("\n===== POSSIBLE MATCHES (highest score first) =====");
+
+            for (MatchResult match : matches) {
+                System.out.println(
+                        "Found item ID: " + match.getFoundItemId()
+                        + " | Similarity: " + match.getMatchScore() + "%"
+                );
+            }
+
             System.out.print("Enter the found item ID to request recovery (0 to cancel): ");
             int foundId = Integer.parseInt(scanner.nextLine());
-            if (foundId == 0) return;
+
+            if (foundId == 0) {
+                return;
+            }
+
             System.out.print("Enter the private verification detail you set when reporting the lost item: ");
             char[] secret = scanner.nextLine().toCharArray();
-            int requestId = recoveryService.requestRecovery(lostId, foundId, current.getUserId(), secret);
+
+            int requestId = recoveryService.requestRecovery(
+                    lostId, foundId, current.getUserId(), secret
+            );
+
             java.util.Arrays.fill(secret, '\0');
-            if (requestId > 0) System.out.println("Recovery request submitted. Request ID: " + requestId + " (PENDING)");
-            else System.out.println("Request not created. Check item ownership, match ID, and verification detail; repeated failures may temporarily lock verification.");
+
+            if (requestId > 0) {
+                System.out.println(
+                        "Recovery request submitted. Request ID: "
+                        + requestId + " (PENDING)"
+                );
+            } else {
+                System.out.println(
+                        "Request not created. Check item ownership, match ID, "
+                        + "and verification detail; repeated failures may "
+                        + "temporarily lock verification."
+                );
+            }
+
         } catch (NumberFormatException e) {
             System.out.println("Please enter a valid numeric item ID.");
+
         } catch (Exception e) {
-            System.out.println("Matching is currently unavailable. Check the database migration and connection.");
+            System.out.println(
+                    "Matching is currently unavailable. Check the database migration and connection."
+            );
         }
+    }
+
+    // VERIFY ITEM OWNERSHIP
+    private void verifyItemOwnership() {
+
+        System.out.println("\n===== VERIFY ITEM OWNERSHIP =====");
+
+        System.out.print("Enter Item ID: ");
+        int itemId = Integer.parseInt(scanner.nextLine());
+
+        System.out.print("Enter the private identifying detail: ");
+        String secret = scanner.nextLine();
+
+        if (secret.trim().isEmpty()) {
+            System.out.println("Private detail cannot be empty!");
+            return;
+        }
+
+        itemService.verifyItemOwner(itemId, secret);
     }
 
     // MANAGE REPORTS
@@ -359,8 +432,10 @@ public class LostLinkSystem {
 
         if (statusChoice == 1) {
             status = "OPEN";
+
         } else if (statusChoice == 2) {
             status = "RESOLVED";
+
         } else {
             System.out.println("Invalid choice!");
             return;

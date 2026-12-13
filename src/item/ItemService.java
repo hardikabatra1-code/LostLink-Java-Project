@@ -1,6 +1,8 @@
 
 package item;
 
+import security.SecretSecurity;
+
 public class ItemService {
 
     private ItemDAO itemDAO;
@@ -12,22 +14,33 @@ public class ItemService {
     // REPORT LOST ITEM
     public boolean reportLostItem(String name, String description,
             String category, String location, String itemDate,
-            String lastSeenDate, String reward, int userId) {
+            String lastSeenDate, String reward, String secret,
+            int userId) {
 
-        LostItem lostItem = new LostItem(
-                0, name, description, category, location,
-                itemDate, "OPEN", lastSeenDate, reward
-        );
+        try {
+            String salt = SecretSecurity.generateSalt();
+            String hash = SecretSecurity.hashSecret(secret, salt);
 
-        boolean result = itemDAO.addItem(lostItem, userId, "LOST");
+            LostItem lostItem = new LostItem(
+                    0, name, description, category, location,
+                    itemDate, "OPEN", lastSeenDate, reward,
+                    hash, salt, SecretSecurity.getIterations()
+            );
 
-        if (result) {
-            System.out.println("Lost item reported successfully!");
-        } else {
-            System.out.println("Failed to report lost item.");
+            boolean result = itemDAO.addItem(lostItem, userId, "LOST");
+
+            if (result) {
+                System.out.println("Lost item reported successfully!");
+            } else {
+                System.out.println("Failed to report lost item.");
+            }
+
+            return result;
+
+        } catch (Exception e) {
+            System.out.println("Error protecting secret detail.");
+            return false;
         }
-
-        return result;
     }
 
     public int reportLostItemWithVerification(String name, String description, String category,
@@ -61,6 +74,12 @@ public class ItemService {
 
         if (result) {
             System.out.println("Found item reported successfully!");
+
+            // Automatically search for matching lost items
+            itemDAO.findPotentialMatches(
+                    name, category, location, foundDate
+            );
+
         } else {
             System.out.println("Failed to report found item.");
         }
@@ -92,10 +111,35 @@ public class ItemService {
         itemDAO.viewAllItems();
     }
 
+    // ADMIN: VIEW ARCHIVED REPORTS
+    public void viewArchivedItems() {
+        itemDAO.viewArchivedItems();
+    }
+
     // SEARCH ITEMS
     public void searchItems(String keyword) {
         itemDAO.searchItems(keyword);
     }
+
+    // VERIFY ITEM OWNER
+   public boolean verifyItemOwner(int itemId, String enteredSecret) {
+
+    recovery.RecoveryService recoveryService =
+            new recovery.RecoveryService();
+
+    boolean result = recoveryService.verifyLostItemSecret(
+            itemId,
+            enteredSecret.toCharArray()
+    );
+
+    if (result) {
+        System.out.println("Owner verification successful!");
+    } else {
+        System.out.println("Owner verification failed!");
+    }
+
+    return result;
+}
 
     // UPDATE ITEM STATUS
     public boolean updateItemStatus(int itemId, String status) {
