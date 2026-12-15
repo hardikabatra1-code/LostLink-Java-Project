@@ -10,6 +10,7 @@ import item.ItemService;
 import matching.MatchResult;
 import matching.MatchingEngine;
 import recovery.RecoveryService;
+import recovery.RecoveryRequest;
 
 public class LostLinkSystem {
 
@@ -35,23 +36,30 @@ public class LostLinkSystem {
             System.out.println("3. Exit");
 
             System.out.print("Enter your choice: ");
-            choice = Integer.parseInt(scanner.nextLine());
 
-            switch (choice) {
-                case 1:
-                    register();
-                    break;
+            try {
+                choice = Integer.parseInt(scanner.nextLine());
 
-                case 2:
-                    login();
-                    break;
+                switch (choice) {
+                    case 1:
+                        register();
+                        break;
 
-                case 3:
-                    System.out.println("Thank you for using LostLink!");
-                    break;
+                    case 2:
+                        login();
+                        break;
 
-                default:
-                    System.out.println("Invalid choice!");
+                    case 3:
+                        System.out.println("Thank you for using LostLink!");
+                        break;
+
+                    default:
+                        System.out.println("Invalid choice!");
+                }
+
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a valid number.");
+                choice = 0;
             }
 
         } while (choice != 3);
@@ -110,49 +118,57 @@ public class LostLinkSystem {
                         System.out.println("2. Report Found Item");
                         System.out.println("3. Search Items");
                         System.out.println("4. Find Matches / Request Recovery");
-                       System.out.println("5. Verify Item Ownership");
-System.out.println("6. Renew Expired Item");
-System.out.println("7. Logout");
+                        System.out.println("5. Verify Item Ownership");
+                        System.out.println("6. Renew Expired Item");
+                        System.out.println("7. Logout");
+
                         System.out.print("Enter your choice: ");
-                        studentChoice = Integer.parseInt(scanner.nextLine());
 
-                        switch (studentChoice) {
+                        try {
+                            studentChoice = Integer.parseInt(scanner.nextLine());
 
-                            case 1:
-                                reportLostItem();
-                                break;
+                            switch (studentChoice) {
 
-                            case 2:
-                                reportFoundItem();
-                                break;
+                                case 1:
+                                    reportLostItem();
+                                    break;
 
-                            case 3:
-                                System.out.print("Enter item name, category or description to search: ");
-                                String keyword = scanner.nextLine();
-                                itemService.searchItems(keyword);
-                                break;
+                                case 2:
+                                    reportFoundItem();
+                                    break;
 
-                            case 4:
-                                findMatchesAndRequestRecovery();
-                                break;
+                                case 3:
+                                    System.out.print("Enter item name, category or description to search: ");
+                                    String keyword = scanner.nextLine();
+                                    itemService.searchItems(keyword);
+                                    break;
 
-                            case 5:
-                                verifyItemOwnership();
-                                break;
+                                case 4:
+                                    findMatchesAndRequestRecovery();
+                                    break;
 
-                          case 6:
-    renewExpiredItem(user);
-    break;
+                                case 5:
+                                    verifyItemOwnership();
+                                    break;
 
-case 7:
-    System.out.println("Logging out...");
-    break;
+                                case 6:
+                                    renewExpiredItem(user);
+                                    break;
 
-                            default:
-                                System.out.println("Invalid choice! Try again.");
+                                case 7:
+                                    System.out.println("Logging out...");
+                                    break;
+
+                                default:
+                                    System.out.println("Invalid choice! Try again.");
+                            }
+
+                        } catch (NumberFormatException e) {
+                            System.out.println("Please enter a valid number.");
+                            studentChoice = 0;
                         }
 
-                    }  while (studentChoice != 7);
+                    } while (studentChoice != 7);
 
                     break;
 
@@ -166,36 +182,53 @@ case 7:
                         System.out.println("1. View Lost Reports");
                         System.out.println("2. View Found Reports");
                         System.out.println("3. Manage Reports");
-                        System.out.println("4. Logout");
+                        System.out.println("4. View Recovery Requests");
+                        System.out.println("5. Update Recovery Request Status");
+                        System.out.println("6. Logout");
 
                         System.out.print("Enter your choice: ");
-                        staffChoice = Integer.parseInt(scanner.nextLine());
 
-                        switch (staffChoice) {
+                        try {
+                            staffChoice = Integer.parseInt(scanner.nextLine());
 
-                            case 1:
-                                System.out.println("\n===== ALL LOST REPORTS =====");
-                                itemService.viewLostItems();
-                                break;
+                            switch (staffChoice) {
 
-                            case 2:
-                                System.out.println("\n===== ALL FOUND REPORTS =====");
-                                itemService.viewFoundItems();
-                                break;
+                                case 1:
+                                    System.out.println("\n===== ALL LOST REPORTS =====");
+                                    itemService.viewLostItems();
+                                    break;
 
-                            case 3:
-                                manageReports();
-                                break;
+                                case 2:
+                                    System.out.println("\n===== ALL FOUND REPORTS =====");
+                                    itemService.viewFoundItems();
+                                    break;
 
-                            case 4:
-                                System.out.println("Logging out...");
-                                break;
+                                case 3:
+                                    manageReports();
+                                    break;
 
-                            default:
-                                System.out.println("Invalid choice! Try again.");
+                                case 4:
+                                    viewRecoveryRequests();
+                                    break;
+
+                                case 5:
+                                    updateRecoveryRequestStatus();
+                                    break;
+
+                                case 6:
+                                    System.out.println("Logging out...");
+                                    break;
+
+                                default:
+                                    System.out.println("Invalid choice! Try again.");
+                            }
+
+                        } catch (NumberFormatException e) {
+                            System.out.println("Please enter a valid number.");
+                            staffChoice = 0;
                         }
 
-                    } while (staffChoice != 4);
+                    } while (staffChoice != 6);
 
                     break;
 
@@ -213,32 +246,39 @@ case 7:
                         System.out.println("5. Logout");
 
                         System.out.print("Enter your choice: ");
-                        adminChoice = Integer.parseInt(scanner.nextLine());
 
-                        switch (adminChoice) {
+                        try {
+                            adminChoice = Integer.parseInt(scanner.nextLine());
 
-                            case 1:
-                                userService.viewAllUsers();
-                                break;
+                            switch (adminChoice) {
 
-                            case 2:
-                                itemService.viewAllItems();
-                                break;
+                                case 1:
+                                    userService.viewAllUsers();
+                                    break;
 
-                            case 3:
-                                itemService.viewStatistics();
-                                break;
+                                case 2:
+                                    itemService.viewAllItems();
+                                    break;
 
-                            case 4:
-                                itemService.viewArchivedItems();
-                                break;
+                                case 3:
+                                    itemService.viewStatistics();
+                                    break;
 
-                            case 5:
-                                System.out.println("Logging out...");
-                                break;
+                                case 4:
+                                    itemService.viewArchivedItems();
+                                    break;
 
-                            default:
-                                System.out.println("Invalid choice! Try again.");
+                                case 5:
+                                    System.out.println("Logging out...");
+                                    break;
+
+                                default:
+                                    System.out.println("Invalid choice! Try again.");
+                            }
+
+                        } catch (NumberFormatException e) {
+                            System.out.println("Please enter a valid number.");
+                            adminChoice = 0;
                         }
 
                     } while (adminChoice != 5);
@@ -284,11 +324,12 @@ case 7:
 
         System.out.print("Set a private verification detail (minimum 4 characters; do not reuse a password): ");
         char[] verificationDetail = scanner.nextLine().toCharArray();
-if (verificationDetail.length < 4) {
-    System.out.println("Verification detail must be at least 4 characters.");
-    java.util.Arrays.fill(verificationDetail, '\0');
-    return;
-}
+
+        if (verificationDetail.length < 4) {
+            System.out.println("Verification detail must be at least 4 characters.");
+            java.util.Arrays.fill(verificationDetail, '\0');
+            return;
+        }
 
         User user = userService.getCurrentUser();
 
@@ -409,18 +450,23 @@ if (verificationDetail.length < 4) {
 
         System.out.println("\n===== VERIFY ITEM OWNERSHIP =====");
 
-        System.out.print("Enter Item ID: ");
-        int itemId = Integer.parseInt(scanner.nextLine());
+        try {
+            System.out.print("Enter Item ID: ");
+            int itemId = Integer.parseInt(scanner.nextLine());
 
-        System.out.print("Enter the private identifying detail: ");
-        String secret = scanner.nextLine();
+            System.out.print("Enter the private identifying detail: ");
+            String secret = scanner.nextLine();
 
-        if (secret.trim().isEmpty()) {
-            System.out.println("Private detail cannot be empty!");
-            return;
+            if (secret.trim().isEmpty()) {
+                System.out.println("Private detail cannot be empty!");
+                return;
+            }
+
+            itemService.verifyItemOwner(itemId, secret);
+
+        } catch (NumberFormatException e) {
+            System.out.println("Please enter a valid numeric Item ID.");
         }
-
-        itemService.verifyItemOwner(itemId, secret);
     }
 
     // MANAGE REPORTS
@@ -428,40 +474,141 @@ if (verificationDetail.length < 4) {
 
         System.out.println("\n===== MANAGE REPORTS =====");
 
-        System.out.print("Enter Item ID: ");
-        int itemId = Integer.parseInt(scanner.nextLine());
+        try {
+            System.out.print("Enter Item ID: ");
+            int itemId = Integer.parseInt(scanner.nextLine());
 
-        System.out.println("1. Mark as OPEN");
-        System.out.println("2. Mark as RESOLVED");
+            System.out.println("1. Mark as OPEN");
+            System.out.println("2. Mark as RESOLVED");
 
-        System.out.print("Enter your choice: ");
-        int statusChoice = Integer.parseInt(scanner.nextLine());
+            System.out.print("Enter your choice: ");
+            int statusChoice = Integer.parseInt(scanner.nextLine());
 
-        String status;
+            String status;
 
-        if (statusChoice == 1) {
-            status = "OPEN";
+            if (statusChoice == 1) {
+                status = "OPEN";
 
-        } else if (statusChoice == 2) {
-            status = "RESOLVED";
+            } else if (statusChoice == 2) {
+                status = "RESOLVED";
 
-        } else {
-            System.out.println("Invalid choice!");
+            } else {
+                System.out.println("Invalid choice!");
+                return;
+            }
+
+            itemService.updateItemStatus(itemId, status);
+
+        } catch (NumberFormatException e) {
+            System.out.println("Please enter valid numeric values.");
+        }
+    }
+
+    // RENEW EXPIRED ITEM
+    private void renewExpiredItem(User user) {
+
+        System.out.println("\n===== RENEW EXPIRED ITEM =====");
+
+        try {
+            System.out.print("Enter your expired Item ID: ");
+
+            int itemId = Integer.parseInt(scanner.nextLine());
+
+            itemService.renewItem(itemId, user.getUserId());
+
+        } catch (NumberFormatException e) {
+            System.out.println("Please enter a valid numeric Item ID.");
+        }
+    }
+
+    // VIEW ALL RECOVERY REQUESTS
+    private void viewRecoveryRequests() {
+
+        System.out.println("\n===== ALL RECOVERY REQUESTS =====");
+
+        List<RecoveryRequest> requests =
+                recoveryService.getAllRecoveryRequests();
+
+        if (requests.isEmpty()) {
+            System.out.println("No recovery requests found.");
             return;
         }
 
-        itemService.updateItemStatus(itemId, status);
-    }
-private void renewExpiredItem(User user) {
-    System.out.println("\n===== RENEW EXPIRED ITEM =====");
+        System.out.println("---------------------------------------------");
 
-    System.out.print("Enter your expired Item ID: ");
+        for (RecoveryRequest request : requests) {
 
-    try {
-        int itemId = Integer.parseInt(scanner.nextLine());
-        itemService.renewItem(itemId, user.getUserId());
-    } catch (NumberFormatException e) {
-        System.out.println("Please enter a valid numeric Item ID.");
+            System.out.println("Request ID: " + request.getRequestId());
+            System.out.println("Lost Item ID: " + request.getLostItemId());
+            System.out.println("Found Item ID: " + request.getFoundItemId());
+            System.out.println("Requester User ID: " + request.getRequesterUserId());
+            System.out.println("Status: " + request.getStatus());
+
+            System.out.println("---------------------------------------------");
+        }
     }
-}
+
+    // UPDATE RECOVERY REQUEST STATUS
+    private void updateRecoveryRequestStatus() {
+
+        System.out.println("\n===== UPDATE RECOVERY REQUEST STATUS =====");
+
+        try {
+            System.out.print("Enter Recovery Request ID: ");
+
+            int requestId = Integer.parseInt(scanner.nextLine());
+
+            System.out.println("\nSelect New Status:");
+            System.out.println("1. VERIFIED");
+            System.out.println("2. REJECTED");
+            System.out.println("3. COMPLETED");
+            System.out.println("4. CANCELLED");
+
+            System.out.print("Enter your choice: ");
+
+            int choice = Integer.parseInt(scanner.nextLine());
+
+            String status;
+
+            switch (choice) {
+
+                case 1:
+                    status = RecoveryRequest.VERIFIED;
+                    break;
+
+                case 2:
+                    status = RecoveryRequest.REJECTED;
+                    break;
+
+                case 3:
+                    status = RecoveryRequest.COMPLETED;
+                    break;
+
+                case 4:
+                    status = RecoveryRequest.CANCELLED;
+                    break;
+
+                default:
+                    System.out.println("Invalid status choice!");
+                    return;
+            }
+
+            boolean updated =
+                    recoveryService.updateRequestStatus(requestId, status);
+
+            if (updated) {
+                System.out.println(
+                        "Recovery request status updated successfully to "
+                        + status + "!"
+                );
+            } else {
+                System.out.println(
+                        "Could not update request. Check the Request ID."
+                );
+            }
+
+        } catch (NumberFormatException e) {
+            System.out.println("Please enter valid numeric values.");
+        }
+    }
 }

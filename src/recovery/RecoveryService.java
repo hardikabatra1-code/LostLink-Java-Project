@@ -3,6 +3,8 @@ package recovery;
 
 import matching.MatchingDAO;
 import java.sql.SQLException;
+import java.util.List;
+import java.util.ArrayList;
 
 public class RecoveryService {
 
@@ -22,7 +24,6 @@ public class RecoveryService {
         }
     }
 
-    // NEW METHOD: Verify the owner's private detail
     public boolean verifyLostItemSecret(int lostItemId, char[] secret) {
         try {
             return recoveryDAO.verifySecret(
@@ -36,16 +37,19 @@ public class RecoveryService {
         }
     }
 
-    public int requestRecovery(int lostId, int foundId, int currentUserId, char[] secret) {
+    public int requestRecovery(int lostId, int foundId,
+                               int currentUserId, char[] secret) {
         try {
             int owner = matchingDAO.findOwnerId(lostId);
 
             if (owner != currentUserId) return -1;
             if (!matchingDAO.isOpenFoundItem(foundId)) return -1;
             if (!matchingDAO.isEligibleMatch(lostId, foundId)) return -1;
-            if (!recoveryDAO.verifySecret(lostId, secret, verificationService)) return -1;
+            if (!recoveryDAO.verifySecret(
+                    lostId, secret, verificationService)) return -1;
 
-            return recoveryDAO.createRequest(lostId, foundId, currentUserId);
+            return recoveryDAO.createRequest(
+                    lostId, foundId, currentUserId);
 
         } catch (Exception e) {
             System.err.println("Could not create recovery request.");
@@ -54,6 +58,7 @@ public class RecoveryService {
     }
 
     public boolean updateRequestStatus(int requestId, String status) {
+
         if (!RecoveryRequest.PENDING.equals(status)
                 && !RecoveryRequest.VERIFIED.equals(status)
                 && !RecoveryRequest.REJECTED.equals(status)
@@ -66,6 +71,16 @@ public class RecoveryService {
             return recoveryDAO.updateStatus(requestId, status);
         } catch (SQLException e) {
             return false;
+        }
+    }
+
+    // Retrieve all recovery requests
+    public List<RecoveryRequest> getAllRecoveryRequests() {
+        try {
+            return recoveryDAO.getAllRequests();
+        } catch (SQLException e) {
+            System.err.println("Could not retrieve recovery requests.");
+            return new ArrayList<>();
         }
     }
 }
