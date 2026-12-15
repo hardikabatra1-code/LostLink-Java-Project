@@ -1,36 +1,29 @@
 
 package item;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 
 import database.DatabaseConnection;
-import security.SecretSecurity;
+import recovery.RecoveryDAO;
+import recovery.VerificationService;
 
 public class ItemDAO {
 
-    // AUTOMATICALLY ARCHIVE EXPIRED ITEMS
+    // AUTOMATICALLY ARCHIVE EXPIRED OPEN REPORTS
     private void archiveExpiredItems() {
-
-        String query = "UPDATE items SET archived = 1 "
+        String query = "UPDATE items SET status = 'EXPIRED', archived = 1 "
                 + "WHERE expiry_date < CURDATE() "
-                + "AND archived = 0";
+                + "AND archived = 0 AND status = 'OPEN'";
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(query)) {
-
             int count = ps.executeUpdate();
-
             if (count > 0) {
                 System.out.println(count + " expired report(s) archived.");
             }
-
         } catch (SQLException e) {
             System.out.println("Error archiving expired items: " + e.getMessage());
         }
@@ -41,20 +34,18 @@ public class ItemDAO {
         return addItemReturningId(item, userId, itemType) > 0;
     }
 
+    // ADD ITEM AND RETURN GENERATED ID
     public int addItemReturningId(Item item, int userId, String itemType) {
-
         String query = "INSERT INTO items "
                 + "(item_name, description, category, item_color, location, item_date, "
                 + "item_type, status, user_id, last_seen_date, reward, "
-                + "found_date, current_location, submitted_to_staff, "
-                + "secret_hash, secret_salt, secret_iterations, "
-                + "expiry_date, archived) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+                + "found_date, current_location, submitted_to_staff, expiry_date, archived) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
                 + "DATE_ADD(CURDATE(), INTERVAL 30 DAY), 0)";
 
-
         try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(query, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = con.prepareStatement(
+                     query, Statement.RETURN_GENERATED_KEYS)) {
 
             ps.setString(1, item.getItemName());
             ps.setString(2, item.getDescription());
@@ -63,47 +54,34 @@ public class ItemDAO {
             ps.setString(5, item.getLocation());
             ps.setString(6, item.getItemDate());
             ps.setString(7, itemType);
-            ps.setString(8, item.getStatus());
+            ps.setString(8, "OPEN");
             ps.setInt(9, userId);
 
-                        if (item instanceof LostItem) {
-
+            if (item instanceof LostItem) {
                 LostItem lostItem = (LostItem) item;
-
                 ps.setString(10, lostItem.getLastSeenDate());
                 ps.setString(11, lostItem.getReward());
-
-                ps.setString(15, lostItem.getSecretHash());
-                ps.setString(16, lostItem.getSecretSalt());
-                ps.setInt(17, lostItem.getSecretIterations());
-
             } else {
-
-                ps.setNull(10, java.sql.Types.DATE);
-                ps.setNull(11, java.sql.Types.VARCHAR);
-
-                ps.setNull(15, java.sql.Types.VARCHAR);
-                ps.setNull(16, java.sql.Types.VARCHAR);
-                ps.setNull(17, java.sql.Types.INTEGER);
+                ps.setNull(10, Types.DATE);
+                ps.setNull(11, Types.VARCHAR);
             }
 
-                        if (item instanceof FoundItem) {
-
+            if (item instanceof FoundItem) {
                 FoundItem foundItem = (FoundItem) item;
-
                 ps.setString(12, foundItem.getFoundDate());
                 ps.setString(13, foundItem.getCurrentLocation());
                 ps.setBoolean(14, foundItem.isSubmittedToStaff());
-
             } else {
-
-                ps.setNull(12, java.sql.Types.DATE);
-                ps.setNull(13, java.sql.Types.VARCHAR);
+                ps.setNull(12, Types.DATE);
+                ps.setNull(13, Types.VARCHAR);
                 ps.setBoolean(14, false);
             }
 
             if (ps.executeUpdate() == 0) return -1;
-            try (ResultSet keys = ps.getGeneratedKeys()) { return keys.next() ? keys.getInt(1) : -1; }
+
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                return keys.next() ? keys.getInt(1) : -1;
+            }
 
         } catch (SQLException e) {
             System.out.println("Error adding item: " + e.getMessage());
@@ -111,14 +89,12 @@ public class ItemDAO {
         }
     }
 
-    // VIEW LOST OR FOUND ITEMS
+    // VIEW ACTIVE LOST OR FOUND ITEMS
     public void viewItems(String itemType) {
-
         archiveExpiredItems();
 
-        String query = "SELECT * FROM items "
-                + "WHERE item_type = ? "
-                + "AND archived = 0 "
+        String query = "SELECT * FROM items WHERE item_type = ? "
+                + "AND status = 'OPEN' AND archived = 0 "
                 + "AND (expiry_date IS NULL OR expiry_date >= CURDATE()) "
                 + "ORDER BY item_id";
 
@@ -128,13 +104,10 @@ public class ItemDAO {
             ps.setString(1, itemType);
 
             try (ResultSet rs = ps.executeQuery()) {
-
                 boolean found = false;
 
                 while (rs.next()) {
-
                     found = true;
-
                     System.out.println("\n-------------------------");
                     System.out.println("Item ID: " + rs.getInt("item_id"));
                     System.out.println("Name: " + rs.getString("item_name"));
@@ -149,11 +122,8 @@ public class ItemDAO {
                     System.out.println("-------------------------");
                 }
 
-                if (!found) {
-                    System.out.println("No active reports found!");
-                }
+                if (!found) System.out.println("No active reports found!");
             }
-
         } catch (SQLException e) {
             System.out.println("Error viewing items: " + e.getMessage());
         }
@@ -161,7 +131,6 @@ public class ItemDAO {
 
     // ADMIN: VIEW ALL ITEMS
     public void viewAllItems() {
-
         archiveExpiredItems();
 
         String query = "SELECT * FROM items ORDER BY item_id";
@@ -171,13 +140,10 @@ public class ItemDAO {
              ResultSet rs = ps.executeQuery()) {
 
             boolean found = false;
-
             System.out.println("\n===== ALL LOST AND FOUND REPORTS =====");
 
             while (rs.next()) {
-
                 found = true;
-
                 System.out.println("\n-------------------------");
                 System.out.println("Item ID: " + rs.getInt("item_id"));
                 System.out.println("Name: " + rs.getString("item_name"));
@@ -188,16 +154,13 @@ public class ItemDAO {
                 System.out.println("Date: " + rs.getString("item_date"));
                 System.out.println("Type: " + rs.getString("item_type"));
                 System.out.println("Status: " + rs.getString("status"));
+                System.out.println("Reported By User ID: " + rs.getInt("user_id"));
                 System.out.println("Expiry Date: " + rs.getString("expiry_date"));
                 System.out.println("Archived: " + rs.getBoolean("archived"));
-                System.out.println("Reported By User ID: " + rs.getInt("user_id"));
                 System.out.println("-------------------------");
             }
 
-            if (!found) {
-                System.out.println("No reports found!");
-            }
-
+            if (!found) System.out.println("No reports found!");
         } catch (SQLException e) {
             System.out.println("Error viewing all reports: " + e.getMessage());
         }
@@ -205,25 +168,19 @@ public class ItemDAO {
 
     // ADMIN: VIEW ARCHIVED REPORTS
     public void viewArchivedItems() {
-
         archiveExpiredItems();
 
-        String query = "SELECT * FROM items "
-                + "WHERE archived = 1 "
-                + "ORDER BY item_id";
+        String query = "SELECT * FROM items WHERE archived = 1 ORDER BY item_id";
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(query);
              ResultSet rs = ps.executeQuery()) {
 
             boolean found = false;
-
             System.out.println("\n===== ARCHIVED REPORTS =====");
 
             while (rs.next()) {
-
                 found = true;
-
                 System.out.println("\n-------------------------");
                 System.out.println("Item ID: " + rs.getInt("item_id"));
                 System.out.println("Name: " + rs.getString("item_name"));
@@ -236,44 +193,34 @@ public class ItemDAO {
                 System.out.println("-------------------------");
             }
 
-            if (!found) {
-                System.out.println("No archived reports found!");
-            }
-
+            if (!found) System.out.println("No archived reports found!");
         } catch (SQLException e) {
             System.out.println("Error viewing archived reports: " + e.getMessage());
         }
     }
 
-    // SEARCH ITEMS
+    // SEARCH ACTIVE ITEMS
     public void searchItems(String keyword) {
-
         archiveExpiredItems();
 
         String query = "SELECT * FROM items "
-                + "WHERE (item_name LIKE ? "
-                + "OR category LIKE ? "
-                + "OR description LIKE ?) "
-                + "AND archived = 0 "
+                + "WHERE (item_name LIKE ? OR category LIKE ? OR description LIKE ?) "
+                + "AND status = 'OPEN' AND archived = 0 "
                 + "AND (expiry_date IS NULL OR expiry_date >= CURDATE())";
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(query)) {
 
-            String searchValue = "%" + keyword + "%";
-
-            ps.setString(1, searchValue);
-            ps.setString(2, searchValue);
-            ps.setString(3, searchValue);
+            String value = "%" + keyword + "%";
+            ps.setString(1, value);
+            ps.setString(2, value);
+            ps.setString(3, value);
 
             try (ResultSet rs = ps.executeQuery()) {
-
                 boolean found = false;
 
                 while (rs.next()) {
-
                     found = true;
-
                     System.out.println("\n-------------------------");
                     System.out.println("Item ID: " + rs.getInt("item_id"));
                     System.out.println("Name: " + rs.getString("item_name"));
@@ -287,11 +234,8 @@ public class ItemDAO {
                     System.out.println("-------------------------");
                 }
 
-                if (!found) {
-                    System.out.println("No matching active items found!");
-                }
+                if (!found) System.out.println("No matching active items found!");
             }
-
         } catch (SQLException e) {
             System.out.println("Error searching items: " + e.getMessage());
         }
@@ -299,17 +243,16 @@ public class ItemDAO {
 
     // UPDATE ITEM STATUS
     public boolean updateItemStatus(int itemId, String status) {
-
-        String query = "UPDATE items SET status = ? WHERE item_id = ?";
+        String query = "UPDATE items SET status = ?, "
+                + "archived = CASE WHEN ? = 'ARCHIVED' THEN 1 ELSE archived END "
+                + "WHERE item_id = ?";
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(query)) {
-
             ps.setString(1, status);
-            ps.setInt(2, itemId);
-
+            ps.setString(2, status);
+            ps.setInt(3, itemId);
             return ps.executeUpdate() > 0;
-
         } catch (SQLException e) {
             System.out.println("Error updating item status: " + e.getMessage());
             return false;
@@ -318,7 +261,6 @@ public class ItemDAO {
 
     // VIEW ADMIN STATISTICS
     public void viewStatistics() {
-
         archiveExpiredItems();
 
         String query = "SELECT "
@@ -335,93 +277,64 @@ public class ItemDAO {
              ResultSet rs = ps.executeQuery()) {
 
             if (rs.next()) {
-
                 System.out.println("\n===== LOSTLINK STATISTICS =====");
-
-                System.out.println("Total Registered Users: "
-                        + rs.getInt("total_users"));
-
-                System.out.println("Total Reports: "
-                        + rs.getInt("total_reports"));
-
-                System.out.println("Lost Reports: "
-                        + rs.getInt("lost_reports"));
-
-                System.out.println("Found Reports: "
-                        + rs.getInt("found_reports"));
-
-                System.out.println("Open Reports: "
-                        + rs.getInt("open_reports"));
-
-                System.out.println("Resolved Reports: "
-                        + rs.getInt("resolved_reports"));
-
-                System.out.println("Archived Reports: "
-                        + rs.getInt("archived_reports"));
+                System.out.println("Total Registered Users: " + rs.getInt("total_users"));
+                System.out.println("Total Reports: " + rs.getInt("total_reports"));
+                System.out.println("Lost Reports: " + rs.getInt("lost_reports"));
+                System.out.println("Found Reports: " + rs.getInt("found_reports"));
+                System.out.println("Open Reports: " + rs.getInt("open_reports"));
+                System.out.println("Resolved Reports: " + rs.getInt("resolved_reports"));
+                System.out.println("Archived Reports: " + rs.getInt("archived_reports"));
             }
-
         } catch (SQLException e) {
             System.out.println("Error displaying statistics: " + e.getMessage());
         }
     }
 
-    // VERIFY OWNER USING PRIVATE IDENTIFYING DETAIL
-    public boolean verifyOwnerSecret(int itemId, String enteredSecret) {
-
-        archiveExpiredItems();
-
-        String query = "SELECT secret_hash, secret_salt, secret_iterations "
-                + "FROM items "
-                + "WHERE item_id = ? "
-                + "AND item_type = 'LOST' "
-                + "AND status = 'OPEN' "
-                + "AND archived = 0 "
-                + "AND (expiry_date IS NULL OR expiry_date >= CURDATE())";
+    // RENEW ITEM REPORT FOR AN OWNER
+    public boolean renewItem(int itemId, int userId) {
+        String query = "UPDATE items SET expiry_date = DATE_ADD(CURDATE(), INTERVAL 30 DAY), "
+                + "status = 'OPEN', archived = 0 "
+                + "WHERE item_id = ? AND user_id = ? "
+                + "AND (status = 'EXPIRED' OR status = 'ARCHIVED' OR archived = 1)";
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(query)) {
-
             ps.setInt(1, itemId);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.out.println("Error renewing item: " + e.getMessage());
+            return false;
+        }
+    }
 
-            try (ResultSet rs = ps.executeQuery()) {
+    // VERIFY OWNER USING RECOVERY TABLE
+    public boolean verifyOwnerSecret(int itemId, String enteredSecret) {
+        archiveExpiredItems();
 
-                if (rs.next()) {
+        try {
+            RecoveryDAO recoveryDAO = new RecoveryDAO();
+            VerificationService verifier = new VerificationService();
 
-                    String storedHash = rs.getString("secret_hash");
-                    String storedSalt = rs.getString("secret_salt");
-                    int iterations = rs.getInt("secret_iterations");
-
-                    if (storedHash == null || storedSalt == null
-                            || iterations != SecretSecurity.getIterations()) {
-                        return false;
-                    }
-
-                    return SecretSecurity.verifySecret(
-                            enteredSecret,
-                            storedHash,
-                            storedSalt
-                    );
-                }
-            }
-
+            return recoveryDAO.verifySecret(
+                    itemId,
+                    enteredSecret == null ? null : enteredSecret.toCharArray(),
+                    verifier
+            );
         } catch (Exception e) {
             System.out.println("Error verifying owner: " + e.getMessage());
+            return false;
         }
-
-        return false;
     }
 
     // FIND AND SORT POSSIBLE MATCHING LOST ITEMS
     public void findPotentialMatches(String name, String category,
             String location, String foundDate) {
-
         archiveExpiredItems();
 
-        String query = "SELECT item_id, item_name, description, "
-                + "category, location, item_date "
-                + "FROM items "
-                + "WHERE item_type = 'LOST' "
-                + "AND status = 'OPEN' "
+        String query = "SELECT item_id, item_name, description, category, location, item_date "
+                + "FROM items WHERE item_type = 'LOST' AND status = 'OPEN' "
                 + "AND archived = 0 "
                 + "AND (expiry_date IS NULL OR expiry_date >= CURDATE())";
 
@@ -432,62 +345,41 @@ public class ItemDAO {
              ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
-
                 int score = 0;
-
                 String lostName = rs.getString("item_name");
                 String lostCategory = rs.getString("category");
                 String lostLocation = rs.getString("location");
                 String lostDate = rs.getString("item_date");
 
                 if (lostName != null && name != null
-                        && lostName.equalsIgnoreCase(name)) {
-                    score += 40;
-                }
+                        && lostName.equalsIgnoreCase(name)) score += 40;
 
                 if (lostCategory != null && category != null
-                        && lostCategory.equalsIgnoreCase(category)) {
-                    score += 30;
-                }
+                        && lostCategory.equalsIgnoreCase(category)) score += 30;
 
                 if (lostLocation != null && location != null
-                        && lostLocation.equalsIgnoreCase(location)) {
-                    score += 20;
-                }
+                        && lostLocation.equalsIgnoreCase(location)) score += 20;
 
                 try {
-                    java.time.LocalDate date1 =
-                            java.time.LocalDate.parse(lostDate);
-
-                    java.time.LocalDate date2 =
-                            java.time.LocalDate.parse(foundDate);
-
+                    java.time.LocalDate date1 = java.time.LocalDate.parse(lostDate);
+                    java.time.LocalDate date2 = java.time.LocalDate.parse(foundDate);
                     long days = Math.abs(
-                            java.time.temporal.ChronoUnit.DAYS
-                                    .between(date1, date2)
-                    );
-
-                    if (days <= 7) {
-                        score += 10;
-                    }
-
-                } catch (Exception e) {
-                    // Invalid date receives no points
+                            java.time.temporal.ChronoUnit.DAYS.between(date1, date2));
+                    if (days <= 7) score += 10;
+                } catch (Exception ignored) {
+                    // Invalid date receives no points.
                 }
 
                 if (score >= 50) {
-
-                    String[] match = {
-                        String.valueOf(rs.getInt("item_id")),
-                        lostName,
-                        rs.getString("description"),
-                        lostCategory,
-                        lostLocation,
-                        lostDate,
-                        String.valueOf(score)
-                    };
-
-                    matches.add(match);
+                    matches.add(new String[] {
+                            String.valueOf(rs.getInt("item_id")),
+                            lostName,
+                            rs.getString("description"),
+                            lostCategory,
+                            lostLocation,
+                            lostDate,
+                            String.valueOf(score)
+                    });
                 }
             }
 
@@ -496,21 +388,16 @@ public class ItemDAO {
                 public int compare(String[] a, String[] b) {
                     return Integer.compare(
                             Integer.parseInt(b[6]),
-                            Integer.parseInt(a[6])
-                    );
+                            Integer.parseInt(a[6]));
                 }
             });
 
             System.out.println("\n===== POSSIBLE MATCHING ITEMS =====");
 
             if (matches.isEmpty()) {
-
                 System.out.println("No possible matching items found.");
-
             } else {
-
                 for (String[] match : matches) {
-
                     System.out.println("\n-------------------------");
                     System.out.println("Item ID: " + match[0]);
                     System.out.println("Item Name: " + match[1]);
@@ -522,7 +409,6 @@ public class ItemDAO {
                     System.out.println("-------------------------");
                 }
             }
-
         } catch (SQLException e) {
             System.out.println("Error finding matching items: " + e.getMessage());
         }

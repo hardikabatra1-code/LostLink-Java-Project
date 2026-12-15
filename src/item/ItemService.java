@@ -159,4 +159,16 @@ public class ItemService {
     public void viewStatistics() {
         itemDAO.viewStatistics();
     }
+// RENEW EXPIRED ITEM
+public boolean renewItem(int itemId, int userId) {
+    boolean result = itemDAO.renewItem(itemId, userId);
+
+    if (result) {
+        System.out.println("Item renewed successfully for 30 days!");
+    } else {
+        System.out.println("Renewal failed. Check Item ID, ownership or item status.");
+    }
+
+    return result;
+}
 }

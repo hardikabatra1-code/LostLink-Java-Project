@@ -110,9 +110,9 @@ public class LostLinkSystem {
                         System.out.println("2. Report Found Item");
                         System.out.println("3. Search Items");
                         System.out.println("4. Find Matches / Request Recovery");
-                        System.out.println("5. Verify Item Ownership");
-                        System.out.println("6. Logout");
-
+                       System.out.println("5. Verify Item Ownership");
+System.out.println("6. Renew Expired Item");
+System.out.println("7. Logout");
                         System.out.print("Enter your choice: ");
                         studentChoice = Integer.parseInt(scanner.nextLine());
 
@@ -140,15 +140,19 @@ public class LostLinkSystem {
                                 verifyItemOwnership();
                                 break;
 
-                            case 6:
-                                System.out.println("Logging out...");
-                                break;
+                          case 6:
+    renewExpiredItem(user);
+    break;
+
+case 7:
+    System.out.println("Logging out...");
+    break;
 
                             default:
                                 System.out.println("Invalid choice! Try again.");
                         }
 
-                    } while (studentChoice != 6);
+                    }  while (studentChoice != 7);
 
                     break;
 
@@ -280,6 +284,11 @@ public class LostLinkSystem {
 
         System.out.print("Set a private verification detail (minimum 4 characters; do not reuse a password): ");
         char[] verificationDetail = scanner.nextLine().toCharArray();
+if (verificationDetail.length < 4) {
+    System.out.println("Verification detail must be at least 4 characters.");
+    java.util.Arrays.fill(verificationDetail, '\0');
+    return;
+}
 
         User user = userService.getCurrentUser();
 
@@ -443,4 +452,16 @@ public class LostLinkSystem {
 
         itemService.updateItemStatus(itemId, status);
     }
+private void renewExpiredItem(User user) {
+    System.out.println("\n===== RENEW EXPIRED ITEM =====");
+
+    System.out.print("Enter your expired Item ID: ");
+
+    try {
+        int itemId = Integer.parseInt(scanner.nextLine());
+        itemService.renewItem(itemId, user.getUserId());
+    } catch (NumberFormatException e) {
+        System.out.println("Please enter a valid numeric Item ID.");
+    }
+}
 }
